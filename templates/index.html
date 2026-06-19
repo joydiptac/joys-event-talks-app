@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo-container">
+                    <div class="logo-glow"></div>
+                    <svg class="logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="subtitle">Track updates, features, announcements, and issues in Google Cloud BigQuery</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="live-indicator">
+                    <span class="pulse-dot"></span>
+                    <span class="indicator-text">Live Feed</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i data-lucide="refresh-cw" class="icon-refresh"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Controls Section -->
+        <section class="controls-panel">
+            <div class="search-box">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search updates by keywords (e.g. Gemini, Iceberg, function)...">
+                <button id="clear-search" class="clear-btn" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="filter-group">
+                <span class="filter-label">Filter by type:</span>
+                <div class="filter-tags" id="type-filters">
+                    <button class="filter-tag active" data-type="all">All</button>
+                    <button class="filter-tag" data-type="Feature">Features</button>
+                    <button class="filter-tag" data-type="Announcement">Announcements</button>
+                    <button class="filter-tag" data-type="Change">Changes</button>
+                    <button class="filter-tag" data-type="Issue">Issues</button>
+                    <button class="filter-tag" data-type="Breaking">Breaking</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loader State -->
+        <div id="loader" class="loader-container">
+            <div class="spinner">
+                <div class="spinner-ring"></div>
+                <div class="spinner-ring"></div>
+                <div class="spinner-ring"></div>
+            </div>
+            <p>Fetching latest release notes...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-container" class="error-container" style="display: none;">
+            <i data-lucide="alert-circle" class="error-icon"></i>
+            <h3>Unable to Load Feed</h3>
+            <p id="error-message">Could not retrieve release notes. Please check your network connection and try again.</p>
+            <button id="retry-btn" class="btn btn-secondary">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Retry</span>
+            </button>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-container" style="display: none;">
+            <i data-lucide="search-code" class="empty-icon"></i>
+            <h3>No updates found</h3>
+            <p>Try adjusting your search query or choosing a different category filter.</p>
+        </div>
+
+        <!-- Content Area -->
+        <main id="notes-container" class="notes-container">
+            <!-- Dynamic content will be injected here -->
+        </main>
+
+        <footer class="app-footer-bar">
+            <p>BigQuery Release Notes Explorer &bull; Crafted with Python Flask &amp; CSS Variables</p>
+        </footer>
+    </div>
+
+    <!-- Twitter / X Share Modal -->
+    <div id="tweet-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i data-lucide="twitter" class="modal-header-icon"></i>
+                    <h3>Draft your Update</h3>
+                </div>
+                <button class="close-modal-btn" id="close-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="tweet-preview-container">
+                    <div class="tweet-preview-header">
+                        <div class="twitter-avatar"></div>
+                        <div class="twitter-user-info">
+                            <span class="tw-name">BigQuery News</span>
+                            <span class="tw-handle">@gcp_updates</span>
+                        </div>
+                    </div>
+                    <textarea id="tweet-textarea" class="tweet-textarea" rows="6" maxlength="280"></textarea>
+                    <div class="tweet-meta-info">
+                        <span id="char-counter" class="char-counter">0 / 280</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-text" id="cancel-tweet-btn">Cancel</button>
+                <button class="btn btn-twitter" id="submit-tweet-btn">
+                    <i data-lucide="send"></i>
+                    <span>Share on X</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast-notification"></div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
